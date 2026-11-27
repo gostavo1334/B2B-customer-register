@@ -30,6 +30,7 @@ You have two options:
 - **Option B (Quick test in browser)**: Open `index.html` in your browser, click **Connect Google Sheet** in the top banner, paste your Web app URL, and click **Save & Connect**.
 
 ## What Gets Created in Google Sheets
-On the first request, the script automatically creates two tabs in your spreadsheet:
+On the first request, the script automatically creates three tabs in your spreadsheet:
+- **`Register Table`**: A clean, formatted summary table (`#`, `Group`, `Department`, `Customer / Company Name`, `Contact Person`, `Phone Number`, `Products / Goods Traded`, `Using Metfone Express?`, `Focal Person (Dept)`, `Notes`, `Employee ID`, `Entered By`, `Last Edited By`, `Last Updated`) that updates automatically whenever a user submits, edits, or deletes a row.
 - **`Depts`**: Pre-seeded with all 30 departments (plus any new ones added via **+ Add department**).
-- **`Customers`**: Stores every submitted customer row (`id`, `dept`, `company`, `contact`, `phone`, `products`, `usingMfx`, `focal`, `note`, `createdAt`, `updatedAt`, `by`, `empId`, `enteredBy`, `editedById`, `editedBy`).
+- **`Customers`**: Raw database tab used by the web app (`id`, `dept`, `company`, `contact`, `phone`, `products`, `usingMfx`, `focal`, `note`, `createdAt`, `updatedAt`, `by`, `empId`, `enteredBy`, `editedById`, `editedBy`).

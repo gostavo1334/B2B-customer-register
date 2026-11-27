@@ -13,12 +13,19 @@
 
 const DEPTS_SHEET = 'Depts';
 const CUSTOMERS_SHEET = 'Customers';
+const TABLE_SHEET = 'Register Table';
 
 const DEPT_HEADERS = ['id', 'name', 'group', 'order', 'createdAt', 'by'];
 const CUSTOMER_HEADERS = [
   'id', 'dept', 'company', 'contact', 'phone', 'products',
   'usingMfx', 'focal', 'note', 'createdAt', 'updatedAt',
   'by', 'empId', 'enteredBy', 'editedById', 'editedBy'
+];
+const TABLE_HEADERS = [
+  '#', 'Group', 'Department', 'Customer / Company Name', 'Contact Person',
+  'Phone Number', 'Products / Goods Traded', 'Using Metfone Express?',
+  'Focal Person (Dept)', 'Notes', 'Employee ID', 'Entered By',
+  'Last Edited By', 'Last Updated'
 ];
 
 const SEED_DEPTS = [
@@ -126,6 +133,7 @@ function doPost(e) {
         range.setNumberFormat('@');
         range.setValues([row]);
       }
+      syncRegisterTable_();
       return jsonResponse_({ ok: true, id: id });
     }
 
@@ -145,6 +153,7 @@ function doPost(e) {
       const range = sheet.getRange(rowIdx, 1, 1, CUSTOMER_HEADERS.length);
       range.setNumberFormat('@');
       range.setValues([updated]);
+      syncRegisterTable_();
       return jsonResponse_({ ok: true, id: id });
     }
 
@@ -155,6 +164,7 @@ function doPost(e) {
       if (rowIdx >= 2) {
         sheet.deleteRow(rowIdx);
       }
+      syncRegisterTable_();
       return jsonResponse_({ ok: true, id: id });
     }
 
@@ -195,6 +205,78 @@ function ensureSetup_() {
     custSheet.appendRow(CUSTOMER_HEADERS);
     custSheet.getRange(1, 1, 1, CUSTOMER_HEADERS.length).setFontWeight('bold');
   }
+
+  let tableSheet = ss.getSheetByName(TABLE_SHEET);
+  if (!tableSheet || tableSheet.getLastRow() === 0) {
+    syncRegisterTable_();
+  }
+}
+
+function syncRegisterTable_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let tableSheet = ss.getSheetByName(TABLE_SHEET);
+  if (!tableSheet) {
+    tableSheet = ss.insertSheet(TABLE_SHEET, 0);
+  }
+
+  const depts = readRows_(DEPTS_SHEET, DEPT_HEADERS);
+  const deptMap = {};
+  for (let i = 0; i < depts.length; i++) {
+    deptMap[String(depts[i].id)] = depts[i];
+  }
+
+  const customers = readRows_(CUSTOMERS_SHEET, CUSTOMER_HEADERS);
+  customers.sort(function (a, b) {
+    const da = deptMap[String(a.dept)] || {};
+    const db = deptMap[String(b.dept)] || {};
+    const oa = Number(da.order) || 999999;
+    const ob = Number(db.order) || 999999;
+    if (oa !== ob) return oa - ob;
+    return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  });
+
+  tableSheet.clearContents();
+  tableSheet.getRange(1, 1, 1, TABLE_HEADERS.length).setValues([TABLE_HEADERS]);
+  const headerRange = tableSheet.getRange(1, 1, 1, TABLE_HEADERS.length);
+  headerRange
+    .setFontWeight('bold')
+    .setBackground('#e8362f')
+    .setFontColor('#ffffff');
+  tableSheet.setFrozenRows(1);
+
+  if (!customers.length) return;
+
+  const rows = customers.map(function (c, idx) {
+    const d = deptMap[String(c.dept)] || {};
+    const editedBy = c.editedBy
+      ? String(c.editedBy) + (c.editedById ? ' (' + c.editedById + ')' : '')
+      : '';
+    const updated = c.updatedAt
+      ? Utilities.formatDate(new Date(c.updatedAt), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm')
+      : '';
+    return [
+      idx + 1,
+      d.group || 'OTHER',
+      d.name || String(c.dept || ''),
+      String(c.company || ''),
+      String(c.contact || ''),
+      String(c.phone || ''),
+      String(c.products || ''),
+      String(c.usingMfx || ''),
+      String(c.focal || ''),
+      String(c.note || ''),
+      String(c.empId || ''),
+      String(c.enteredBy || ''),
+      editedBy,
+      updated
+    ];
+  });
+
+  const dataRange = tableSheet.getRange(2, 1, rows.length, TABLE_HEADERS.length);
+  // Keep phone (col 6) and employee ID (col 11) as plain text so leading zeros are preserved
+  tableSheet.getRange(2, 6, rows.length, 1).setNumberFormat('@');
+  tableSheet.getRange(2, 11, rows.length, 1).setNumberFormat('@');
+  dataRange.setValues(rows);
 }
 
 function readRows_(sheetName, headers) {

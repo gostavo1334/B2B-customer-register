@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potential B2B Customer Register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm internal work tool, like a well-run sales register.
+   IDEA: a ledger sheet per department — pick the tab, the book opens.
+   PICTURE: the editable register itself, at the top under a modest title.
+   COLOUR and TYPE: bright white, soft sky panels, one red accent; Source Serif 4 title + Inter.
+   LAYOUT: title, department tabs, toolbar, table that fits one screen, cards on phones, sticky submit bar. */
+:root{color-scheme:light;
+--bg:#fff;--ink:#1c2733;--mute:#66737f;--line:#e4ebf0;--panel:#f4f9fc;--cell:#fff;
+--red:#e8362f;--redsoft:#fff0ef;--slate:#2f86ad;--new:#edfaf0;--dirty:#fff9e8;--del:#f5f7f8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;border-radius:2px}
+h1{font:600 clamp(28px,4vw,42px)/1.08 "Source Serif 4",Georgia,serif;margin:10px 0 6px;text-wrap:balance}
+.lede{color:var(--mute);margin:0;max-width:70ch}
+h2{font-size:15px;font-weight:600;margin:0 0 10px}
+.depts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick{min-height:48px;font-size:16px;padding:10px 40px 10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);width:min(460px,100%);cursor:pointer}
+.pick:hover{border-color:var(--slate)}
+.btn.add{border-style:dashed;color:var(--slate)}
+.who{display:grid;grid-template-columns:minmax(0,170px) minmax(0,300px) minmax(0,1fr);gap:10px 12px;align-items:end;margin-bottom:14px;padding:12px 14px;background:var(--cell);border:1px solid var(--line);border-radius:8px}
+.who label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.who .rq{color:var(--red)}
+.who input{min-height:44px;font-size:16px;font-weight:400;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink)}
+.who input.bad{border-color:var(--red);background:var(--redsoft)}
+@media(max-width:760px){.who{grid-template-columns:minmax(0,1fr)}}
+.xp{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+@media(max-width:600px){.xp{margin-left:0}}
+.addbox{display:none;gap:8px;flex-wrap:wrap;margin-top:10px}
+.addbox.on{display:flex}
+input,select,button{font:inherit}
+.addbox input{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);width:min(360px,100%)}
+.btn{min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--cell);color:var(--ink);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--slate)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.btn.pri:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.panel{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tbox{box-shadow:0 1px 3px rgba(40,80,110,.08)}
+header.band{background:linear-gradient(180deg,#fff6f5,#fff)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar .l,.bar .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);width:min(240px,100%)}
+.dname{font:600 22px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.meta{color:var(--mute);font-size:14px}
+.tbox{background:var(--cell);border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px}
+th{position:sticky;top:0;background:var(--cell);text-align:left;font-weight:600;font-size:13px;padding:10px 6px;border-bottom:2px solid var(--slate);vertical-align:bottom;line-height:1.3}
+th .req{color:var(--red)}
+td{border-bottom:1px solid var(--line);padding:3px;vertical-align:top}
+td.idx{text-align:right;color:var(--mute);padding:10px 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.idx .upd{display:none}
+td input,td select{text-overflow:ellipsis}
+td input,td select{width:100%;min-height:38px;font-size:14px;padding:6px 8px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--ink)}
+td input:hover,td select:hover{border-color:var(--line)}
+td input:focus,td select:focus{border-color:var(--slate);background:var(--cell);outline:none}
+td input.bad,td select.bad{border-color:var(--red);background:var(--redsoft)}
+td input[type=number]{text-align:right}
+tr.new td{background:var(--new)}tr.dirty td{background:var(--dirty)}
+tr.deleted td{background:var(--del)}tr.deleted input,tr.deleted select{text-decoration:line-through;opacity:.5}
+.x{min-width:38px;min-height:38px;border:0;background:transparent;color:var(--mute);cursor:pointer;border-radius:4px;font-size:18px}
+.x:hover{background:var(--redsoft);color:var(--red)}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border:1px solid var(--line);vertical-align:-1px;margin-right:5px}
+.foot{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(40,80,110,.06);padding:12px max(4vw,16px)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.pend{font-size:15px}.pend b{color:var(--red)}
+.note{border-left:3px solid var(--red);background:var(--redsoft);padding:10px 14px;margin:0 0 12px;border-radius:0 6px 6px 0;font-size:15px;display:none}
+.note.on{display:block}
+.note.ok{border-color:#2f8f46;background:var(--new)}
+.dlg{display:none;gap:8px;flex-wrap:wrap;align-items:center}
+.dlg.on{display:flex}
+.hide{display:none!important}
+@media(max-width:760px){
+ .tbox{background:transparent;border:0}
+ table,tbody,tr,td{display:block;width:100%}
+ colgroup,thead{display:none}
+ tr{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr);gap:2px 8px;background:var(--cell);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+ tr.new,tr.new td{background:var(--new)}tr.dirty,tr.dirty td{background:var(--dirty)}tr.deleted,tr.deleted td{background:var(--del)}
+ td{border:0;padding:2px 0}
+ td.idx{grid-column:1/-1;padding-right:44px!important;text-align:left;font-weight:600;color:var(--ink);padding:8px 0 2px}
+ td.idx .upd{display:inline;font-weight:400;color:var(--mute);font-size:13px}
+ td:last-child:not(.empty){position:absolute;top:4px;right:4px;width:auto;padding:0}
+ td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);margin:4px 0 1px}
+ .f-company,.f-products,.f-note,.f-usingMfx{grid-column:1/-1}
+ td input,td select{border-color:var(--line);min-height:44px;font-size:16px;background:var(--bg)}
+ td.empty{grid-column:1/-1}
+}
+@media(max-width:600px){.foot .wrap{flex-direction:column;align-items:stretch}.foot .btn{width:100%}}
+@media(prefers-reduced-motion:no-preference){tr{transition:background .25s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <span class="tab">Metfone Express · B2B customer leads</span>
+    <h1>Potential B2B customer register</h1>
+    <p class="lede">Select your department to open the customers it has already entered. Add one row per customer: company name, their contact person, phone number, products they trade, whether they already use Metfone Express, and your department’s focal person. Enter your own employee ID and name once above the table, then press <b>Submit</b> to save.</p>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2><label for="selDept">Your department</label></h2>
+    <div class="depts" id="depts"><span class="meta">Loading departments…</span></div>
+    <div class="addbox" id="addbox">
+      <input id="newDept" maxlength="80" placeholder="New department name (saved under OTHER)" aria-label="New department name">
+      <button class="btn pri" id="saveDept">Save department</button>
+      <button class="btn ghost" id="cancelDept">Cancel</button>
+    </div>
+    <p class="note" id="deptMsg"></p>
+  </div>
+</section>
+
+<section class="panel band" id="sheet">
+  <div class="wrap">
+    <p class="note" id="msg"></p>
+    <div class="dlg note" id="leave">
+      <span id="leaveTxt"></span>
+      <button class="btn" id="leaveStay">Stay and submit</button>
+      <button class="btn ghost" id="leaveGo">Discard changes &amp; switch</button>
+    </div>
+    <div id="noDept" class="empty">Select a department above to view and enter customers.</div>
+    <div id="work" class="hide">
+      <div class="who">
+        <label><span>Your employee ID <b class="rq">*</b></span><input id="empId" maxlength="30" autocomplete="off" placeholder="e.g. 123456"></label>
+        <label><span>Your full name <b class="rq">*</b></span><input id="empName" maxlength="80" autocomplete="off" placeholder="Person entering the data"></label>
+        <span class="meta">Recorded on every row you add or edit.</span>
+      </div>
+      <div class="bar">
+        <div class="l">
+          <div><p class="dname" id="dname"></p><span class="meta" id="dmeta"></span></div>
+        </div>
+        <div class="r">
+          <input class="search" id="q" type="search" placeholder="Search name, phone, products…" aria-label="Search customers">
+          <button class="btn" id="add1">+ Add row</button>
+          <button class="btn" id="add5">+ 5 rows</button>
+          <button class="btn ghost" id="csv">Download CSV (this dept)</button>
+        </div>
+      </div>
+      <div class="tbox"><table id="tbl"><colgroup id="cg"></colgroup><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+      <div class="legend">
+        <span><i style="background:var(--new)"></i>New row, not submitted</span>
+        <span><i style="background:var(--dirty)"></i>Edited, not submitted</span>
+        <span><i style="background:var(--del)"></i>Will be deleted on submit</span>
+        <span><b style="color:var(--red)">*</b> Required</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="foot" id="foot">
+  <div class="wrap">
+    <span class="pend" id="pend">No changes.</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="undo" disabled>Undo changes</button>
+      <button class="btn pri" id="submit" disabled>Submit</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+{
+const F=[
+ {k:'company',l:'Customer / company name',s:'Company name',req:1,w:18},
+ {k:'contact',l:'Contact person (customer side)',s:'Contact person',w:14},
+ {k:'phone',l:'Phone number',s:'Phone',req:1,w:11,type:'tel'},
+ {k:'products',l:'Products / goods traded',s:'Products / goods',req:1,w:18},
+ {k:'usingMfx',l:'Using Metfone Express?',s:'Using Metfone Express?',req:1,w:14,opts:['Yes – current customer','Used before, stopped','Not yet']},
+ {k:'focal',l:'Focal person (your department)',s:'Focal person (your dept.)',req:1,w:13},
+ {k:'note',l:'Notes',w:12}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,user=null,uid=null,canWrite=true,canAdmin=false,dl=null;
+let depts=[],counts={},cur=null,pendingDept=null,unsubC=null,loadTimer=null;
+let rows=[]; // {id,data,orig,state:'saved'|'new'|'dirty'|'deleted'}
+let names={};
+
+function msg(t,ok){const m=$('msg');m.textContent=t;m.className='note'+(t?' on':'')+(ok?' ok':'');}
+function deptMsg(t,ok){const m=$('deptMsg');m.textContent=t;m.className='note'+(t?' on':'')+(ok?' ok':'');}
+let emp={id:'',name:''};try{emp=JSON.parse(localStorage.getItem('kh-emp')||'')||emp}catch(e){}
+let lastFocal='';try{lastFocal=localStorage.getItem('kh-focal')||''}catch(e){}
+const blank=()=>Object.fromEntries(F.map(f=>[f.k,f.k==='focal'?lastFocal:'']));
+const isBlank=d=>F.every(f=>f.k==='focal'||!String(d[f.k]??'').trim());
+const pending=()=>rows.filter(r=>(r.state==='new'&&!isBlank(r.data))||r.state==='dirty'||r.state==='deleted');
+
+/* ---------- departments ---------- */
+const groupsOf=()=>{const g=[];for(const d of depts){const n=d.group||'OTHER';if(!g.includes(n))g.push(n);}const i=g.indexOf('OTHER');if(i>-1){g.splice(i,1);g.push('OTHER');}return g;};
+function renderDepts(){
+  const box=$('depts');
+  const opts=groupsOf().map(g=>`<optgroup label="${esc(g)}">${depts.filter(d=>(d.group||'OTHER')===g).map(d=>`<option value="${esc(d.id)}"${cur===d.id?' selected':''}>${esc(d.name)}${counts[d.id]?' ('+counts[d.id]+')':''}</option>`).join('')}</optgroup>`).join('');
+  box.innerHTML=`<select class="pick" id="selDept"><option value=""${cur?'':' selected'} disabled>— Select your department —</option>${opts}</select>${canWrite?'<button class="btn add" id="addDept">+ Add department</button>':''}${canAdmin?'<span class="xp"><button class="btn" id="exportAll">⬇ Export all (CSV)</button>'+'<button class="btn" id="copyAll">Copy all for Google Sheets</button></span>':''}`;
+}
+$('depts').addEventListener('change',e=>{if(e.target.id==='selDept'&&e.target.value)selectDept(e.target.value);});
+$('depts').addEventListener('click',e=>{
+  if(e.target.closest('#addDept')){$('addbox').classList.add('on');$('newDept').focus();}
+  if(e.target.closest('#exportAll'))exportAll(false);
+  if(e.target.closest('#copyAll'))exportAll(true);
+});
+$('cancelDept').onclick=()=>{$('addbox').classList.remove('on');$('newDept').value='';deptMsg('');};
+$('newDept').addEventListener('keydown',e=>{if(e.key==='Enter')$('saveDept').click();});
+$('saveDept').onclick=async()=>{
+  const n=$('newDept').value.trim().replace(/\s+/g,' ');
+  if(!n){deptMsg('Enter a department name first.');return;}
+  if(depts.some(d=>d.name.toLowerCase()===n.toLowerCase())){deptMsg('“'+n+'” is already in the list.');return;}
+  if(!db){deptMsg('Could not connect to the shared register.');return;}
+  const grp='OTHER';
+  const inG=depts.filter(d=>d.group===grp);const order=inG.length?Math.max(...inG.map(d=>d.order||0))+0.001:Date.now();
+  $('saveDept').disabled=true;
+  try{const ref=await db.collection('depts').add({name:n,group:grp,order,createdAt:new Date().toISOString(),by:uid||''});
+    $('newDept').value='';$('addbox').classList.remove('on');deptMsg('Added “'+n+'” under OTHER.',true);selectDept(ref.id);}
+  catch(err){deptMsg(err&&err.code==='invalid_argument'?'You do not have permission to add departments. Ask the owner for Contributor access.':'Could not save the department. Please try again.');}
+  $('saveDept').disabled=false;
+};
+
+function selectDept(id){
+  if(id===cur)return;
+  const p=pending();
+  if(cur&&p.length){pendingDept=id;$('leaveTxt').textContent=`This department has ${p.length} unsubmitted change(s).`;$('leave').classList.add('on');return;}
+  openDept(id);
+}
+$('leaveStay').onclick=()=>{$('leave').classList.remove('on');pendingDept=null;renderDepts();};
+$('leaveGo').onclick=()=>{$('leave').classList.remove('on');const d=pendingDept;pendingDept=null;rows=[];openDept(d);};
+
+function openDept(id){
+  cur=id;rows=[];msg('');$('q').value='';
+  try{localStorage.setItem('kh-dept',id)}catch(e){}
+  renderDepts();
+  $('noDept').classList.add('hide');$('work').classList.remove('hide');
+  const d=depts.find(x=>x.id===id);$('dname').textContent=d?d.name:'';$('dmeta').textContent='Loading…';
+  if(unsubC)unsubC();
+  clearTimeout(loadTimer);loadTimer=setTimeout(()=>{$('dmeta').textContent='Cannot reach the data yet; it may be out of date.';},10000);
+  render();
+  unsubC=db.collection('customers').where('dept','==',id).onSnapshot(snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(loadTimer);
+    merge(snap.docs);
+  },err=>{clearTimeout(loadTimer);$('dmeta').textContent='Could not load this department’s data.';});
+}
+
+/* ---------- rows ---------- */
+function merge(docs){
+  const keep=new Map(rows.filter(r=>r.state!=='saved').map(r=>[r.id,r]));
+  const server=docs.map(s=>({id:s.id,data:{...blank(),...s.data()},orig:s.data(),state:'saved'}))
+    .sort((a,b)=>String(a.orig.createdAt||'').localeCompare(String(b.orig.createdAt||'')));
+  const next=server.map(r=>{const k=keep.get(r.id);if(k){keep.delete(r.id);return {...k,orig:r.orig};}return r;});
+  for(const r of keep.values())if(r.state==='new')next.push(r);
+  rows=next;counts[cur]=server.length;renderDepts();
+  $('dmeta').textContent=server.length+' saved customer(s)';
+  resolveNames(server.map(r=>r.orig.by).filter(Boolean));
+  render();
+}
+async function resolveNames(ids){
+  const need=[...new Set(ids)].filter(i=>!(i in names));
+  if(!need.length||!user||!user.profiles)return;
+  try{const ps=await user.profiles(need);for(const i of need)names[i]=(ps&&ps[i]&&ps[i].name)||'';render();}catch(e){}
+}
+function cellHtml(f,r,i){
+  const v=esc(r.data[f.k]);const dis=(!canWrite||r.state==='deleted')?' disabled':'';
+  const a=`data-r="${esc(r.id)}" data-k="${f.k}" id="c-${esc(r.id)}-${f.k}" aria-label="${esc(f.l)} row ${i+1}"${dis}`;
+  if(f.opts)return `<select ${a}><option value=""></option>${f.opts.map(o=>`<option${r.data[f.k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  return `<input ${a} value="${v}" type="${f.type||'text'}"${f.list?` list="${f.list}"`:''}${f.type==='number'?' min="0" inputmode="numeric"':''}>`;
+}
+function render(){
+  const a=document.activeElement,fid=a&&a.id&&a.id.startsWith('c-')?a.id:null,sel=fid&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null;
+  const tw=F.reduce((a,f)=>a+f.w,0);
+  $('cg').innerHTML=`<col style="width:40px">${F.map(f=>`<col style="width:${(f.w/tw*100).toFixed(2)}%">`).join('')}<col style="width:44px">`;
+  $('th').innerHTML=`<tr><th>#</th>${F.map(f=>`<th>${esc(f.s||f.l)}${f.req?' <span class="req">*</span>':''}</th>`).join('')}<th></th></tr>`;
+  const q=$('q').value.trim().toLowerCase();
+  const vis=rows.filter(r=>!q||r.state==='new'||F.some(f=>String(r.data[f.k]??'').toLowerCase().includes(q)));
+  $('tb').innerHTML=vis.length?vis.map((r,i)=>{
+    const o=r.orig||{};const who=whoLine(o);const when=o.updatedAt?new Date(o.updatedAt).toLocaleDateString('en-GB'):'';
+    return `<tr class="${r.state==='saved'?'':r.state}">
+      <td class="idx" title="${r.state==='new'?'Not saved':esc('Updated '+when+(who?' by '+who:''))}">${i+1}<span class="upd">${r.state==='new'?' · not saved':esc(when?' · updated '+when+(who?' by '+who:''):'')}</span></td>${F.map(f=>`<td data-l="${esc(f.l)}${f.req?' *':''}" class="f-${f.k}">${cellHtml(f,r,i)}</td>`).join('')}
+      <td>${canWrite?`<button class="x" data-del="${esc(r.id)}" title="${r.state==='deleted'?'Restore':'Delete row'}" aria-label="${r.state==='deleted'?'Restore':'Delete'} row ${i+1}">${r.state==='deleted'?'↺':'×'}</button>`:''}</td></tr>`;
+  }).join(''):`<tr><td colspan="${F.length+2}" class="empty">${q?'No matching customers.':'No customers yet. Press “+ Add row” to start.'}</td></tr>`;
+  if(fid){const el=$(fid);if(el){el.focus();if(sel&&el.setSelectionRange)try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+  updateFoot();
+}
+function updateFoot(){
+  const p=pending();const n=p.filter(r=>r.state==='new').length,d=p.filter(r=>r.state==='dirty').length,x=p.filter(r=>r.state==='deleted').length;
+  const parts=[n&&`${n} new`,d&&`${d} edited`,x&&`${x} deleted`].filter(Boolean);
+  $('pend').innerHTML=parts.length?`Pending submit: <b>${parts.join(' · ')}</b>`:(cur?'No unsaved changes.':'No department selected.');
+  $('submit').disabled=!parts.length||!canWrite;$('undo').disabled=!rows.some(r=>r.state!=='saved');
+  $('add1').disabled=$('add5').disabled=!canWrite;
+}
+function addRows(n){let first;for(let i=0;i<n;i++){const id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);rows.push({id,data:blank(),state:'new'});first=first||id;}
+  $('q').value='';render();const el=$('c-'+first+'-company');if(el){el.focus();el.scrollIntoView({block:'nearest'});}}
+$('add1').onclick=()=>addRows(1);$('add5').onclick=()=>addRows(5);
+$('q').addEventListener('input',render);
+$('tb').addEventListener('input',e=>{
+  const t=e.target;if(!t.dataset.k)return;const r=rows.find(x=>x.id===t.dataset.r);if(!r)return;
+  r.data[t.dataset.k]=t.value;t.classList.remove('bad');if(t.dataset.k==='focal'){lastFocal=t.value;try{localStorage.setItem('kh-focal',t.value)}catch(e){}}
+  if(r.state==='saved'||r.state==='dirty'){const same=F.every(f=>String(r.data[f.k]??'')===String(r.orig[f.k]??''));r.state=same?'saved':'dirty';t.closest('tr').className=same?'':'dirty';}
+  updateFoot();
+});
+$('tb').addEventListener('change',e=>{if(e.target.tagName==='SELECT')e.target.dispatchEvent(new Event('input',{bubbles:true}));});
+$('tb').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;const r=rows.find(x=>x.id===b.dataset.del);if(!r)return;
+  if(r.state==='new')rows=rows.filter(x=>x!==r);
+  else if(r.state==='deleted'){r.state=F.every(f=>String(r.data[f.k]??'')===String(r.orig[f.k]??''))?'saved':'dirty';}
+  else r.state='deleted';
+  render();
+});
+$('undo').onclick=()=>{rows=rows.filter(r=>r.state!=='new').map(r=>({...r,data:{...blank(),...r.orig},state:'saved'}));msg('Unsubmitted changes undone.',true);render();};
+
+/* ---------- submit ---------- */
+$('submit').onclick=async()=>{
+  rows=rows.filter(r=>!(r.state==='new'&&isBlank(r.data)));render();
+  const p=pending();const bad=[];
+  for(const r of p){if(r.state==='deleted')continue;for(const f of F)if(f.req&&!String(r.data[f.k]??'').trim())bad.push([r.id,f.k]);
+    const ph=String(r.data.phone||'').replace(/[\s.\-()+]/g,'');if(ph&&!/^\d{8,13}$/.test(ph))bad.push([r.id,'phone']);}
+  if(bad.length){for(const [id,k] of bad){const el=$('c-'+id+'-'+k);if(el)el.classList.add('bad');}
+    const el=$('c-'+bad[0][0]+'-'+bad[0][1]);if(el)el.focus();
+    msg(`${new Set(bad.map(b=>b[0])).size} row(s) have empty required fields or an invalid phone number (cells outlined in red).`);return;}
+  if(!emp.id||!emp.name){for(const id of ['empId','empName'])if(!$(id).value.trim())$(id).classList.add('bad');
+    ($('empId').value.trim()?$('empName'):$('empId')).focus();$('work').scrollIntoView({block:'start'});
+    msg('Please enter your employee ID and full name above the table before submitting.');return;}
+  $('submit').disabled=true;$('submit').textContent='Saving…';
+  let ok=0,fail=0;const now=new Date().toISOString();
+  for(const r of p){
+    try{
+      const body={};for(const f of F){let v=r.data[f.k]??'';if(f.type==='number')v=v===''?'':Number(v);else v=String(v).trim();body[f.k]=v;}
+      if(r.state==='new'){const ref=db.collection('customers').doc();const full={...body,dept:cur,createdAt:now,updatedAt:now,by:uid||'',empId:emp.id,enteredBy:emp.name};await ref.set(full);r.id=ref.id;r.state='saved';r.orig=full;}
+      else if(r.state==='dirty'){await db.doc('customers/'+r.id).update({...body,updatedAt:now,by:uid||'',editedById:emp.id,editedBy:emp.name});r.state='saved';}
+      else if(r.state==='deleted'){await db.doc('customers/'+r.id).delete();rows=rows.filter(x=>x!==r);}
+      ok++;
+    }catch(err){fail++;if(err&&err.code==='invalid_argument'){canWrite=false;}}
+  }
+  $('submit').textContent='Submit';
+  msg(fail?`Saved ${ok} change(s); ${fail} could not be saved${canWrite?' — please submit again.':' — you do not have permission to write data.'}`:`Submitted ${ok} change(s) at ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}.`,!fail);
+  render();
+};
+
+/* ---------- CSV ---------- */
+$('csv').onclick=async()=>{
+  const d=depts.find(x=>x.id===cur);const saved=rows.filter(r=>r.state!=='new');
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='﻿'+[['Department',...F.map(f=>f.l),'Employee ID (entered by)','Entered by','Last edited by','Last updated'].map(q).join(','),...saved.map(r=>[d?d.name:'',...F.map(f=>r.orig[f.k]),r.orig.empId||'',r.orig.enteredBy||'',r.orig.editedBy?r.orig.editedBy+(r.orig.editedById?' ('+r.orig.editedById+')':''):'',r.orig.updatedAt?new Date(r.orig.updatedAt).toLocaleDateString('en-GB'):''].map(q).join(','))].join('\r\n');
+  if(!dl){msg('This viewer does not support downloads.');return;}
+  try{await dl.save({filename:'B2B-leads-'+(d?d.name:'department').replace(/[^\p{L}\p{N}]+/gu,'-')+'.csv',data:csv});}catch(e){}
+};
+
+function msg0(){const b=document.createElement('div');b.className='note on';b.style.cssText='margin:0;border-radius:0;text-align:center';b.innerHTML='<b>Offline copy.</b> Data you enter is saved only in this browser on this computer. When finished, press <b>Download CSV (this dept)</b> and send the file to the coordinator.';document.body.prepend(b);}
+async function exportAll(copy){
+  if(!db)return;deptMsg('Preparing export…',true);
+  let snap;try{snap=await db.collection('customers').get();}catch(e){deptMsg('Could not read the data. Please try again.');return;}
+  const dm=new Map(depts.map(d=>[d.id,d]));
+  const gOrder=groupsOf();
+  const list=snap.docs.map(d=>({...d.data()})).map(c=>{const d=dm.get(c.dept);return {c,g:d?(d.group||'OTHER'):'(deleted department)',n:d?d.name:String(c.dept||'')};})
+    .sort((x,y)=>(gOrder.indexOf(x.g)-gOrder.indexOf(y.g))||x.n.localeCompare(y.n)||String(x.c.createdAt||'').localeCompare(String(y.c.createdAt||'')));
+  if(!list.length){deptMsg('There are no customers to export yet.');return;}
+  const head=['Group','Department',...F.map(f=>f.l),'Employee ID (entered by)','Entered by','Last edited by','Last updated'];
+  const rowsOut=list.map(({c,g,n})=>[g,n,...F.map(f=>c[f.k]??''),c.empId||'',c.enteredBy||'',c.editedBy?c.editedBy+(c.editedById?' ('+c.editedById+')':''):'',c.updatedAt?new Date(c.updatedAt).toLocaleDateString('en-GB'):'']);
+  if(copy){
+    const clean=v=>String(v).replace(/[\t\r\n]+/g,' ').trim();
+    const tsv=[head,...rowsOut].map(r=>r.map(clean).join('\t')).join('\n');
+    try{await navigator.clipboard.writeText(tsv);deptMsg(`Copied ${list.length} customers. Open a blank Google Sheet, click cell A1 and press Ctrl+V (Cmd+V on Mac).`,true);}
+    catch(e){deptMsg('Could not copy automatically. Use “Export all (CSV)” instead.');}
+    return;
+  }
+  if(!dl){deptMsg('This viewer does not support downloads. Use “Copy all for Google Sheets” instead.');return;}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\ufeff'+[head,...rowsOut].map(r=>r.map(q).join(',')).join('\r\n');
+  const stamp=new Date().toISOString().slice(0,10);
+  try{await dl.save({filename:`B2B-leads-all-departments-${stamp}.csv`,data:csv});deptMsg(`Exported ${list.length} customers from ${new Set(list.map(x=>x.n)).size} department(s).`,true);}
+  catch(e){deptMsg(e&&e.code==='declined'?'Export cancelled.':'Could not save the file. Try “Copy all for Google Sheets”.');}
+}
+$('empId').value=emp.id||'';$('empName').value=emp.name||'';
+for(const id of ['empId','empName'])$(id).addEventListener('input',e=>{
+  emp={id:$('empId').value.trim(),name:$('empName').value.trim().replace(/\s+/g,' ')};e.target.classList.remove('bad');
+  try{localStorage.setItem('kh-emp',JSON.stringify(emp))}catch(err){}});
+const whoLine=o=>{const n=o.editedBy||o.enteredBy;const i=o.editedById||o.empId;return n?n+(i?' ('+i+')':''):'';};
+window.addEventListener('beforeunload',e=>{if(pending().length){e.preventDefault();e.returnValue='';}});
+
+/* ---------- boot ---------- */
+
+/* ---- Standalone mode: used only when this file is opened outside Claude ---- */
+const SEED=[{"id": "d101", "name": "HR Department", "group": "MANAGEMENT GROUP", "order": 101}, {"id": "d102", "name": "Finance Department", "group": "MANAGEMENT GROUP", "order": 102}, {"id": "d103", "name": "Purchasing & Investment Department", "group": "MANAGEMENT GROUP", "order": 103}, {"id": "d104", "name": "Asset Management Department", "group": "MANAGEMENT GROUP", "order": 104}, {"id": "d105", "name": "Legal & Risk Management Department", "group": "MANAGEMENT GROUP", "order": 105}, {"id": "d106", "name": "Strategy Department", "group": "MANAGEMENT GROUP", "order": 106}, {"id": "d107", "name": "Administration & External Relations Department", "group": "MANAGEMENT GROUP", "order": 107}, {"id": "d201", "name": "B2B Group BOD", "group": "B2B GROUP", "order": 201}, {"id": "d202", "name": "IT Solution Department", "group": "B2B GROUP", "order": 202}, {"id": "d203", "name": "International Business Department", "group": "B2B GROUP", "order": 203}, {"id": "d204", "name": "Government Client Department", "group": "B2B GROUP", "order": 204}, {"id": "d205", "name": "Corporate Sale Department", "group": "B2B GROUP", "order": 205}, {"id": "d301", "name": "Product Policy Department", "group": "B2C GROUP", "order": 301}, {"id": "d302", "name": "Brand & Communication Department", "group": "B2C GROUP", "order": 302}, {"id": "d303", "name": "Business Operation Center", "group": "B2C GROUP", "order": 303}, {"id": "d304", "name": "Customer Care Center", "group": "B2C GROUP", "order": 304}, {"id": "d305", "name": "Content Business Department", "group": "B2C GROUP", "order": 305}, {"id": "d306", "name": "Television Service Department", "group": "B2C GROUP", "order": 306}, {"id": "d401", "name": "Software Development Department", "group": "IT GROUP", "order": 401}, {"id": "d402", "name": "IT Infrastructure Department", "group": "IT GROUP", "order": 402}, {"id": "d403", "name": "IT Application Department", "group": "IT GROUP", "order": 403}, {"id": "d501", "name": "Technical Center BOD", "group": "TECHNICAL GROUP", "order": 501}, {"id": "d502", "name": "Network Operating Department", "group": "TECHNICAL GROUP", "order": 502}, {"id": "d503", "name": "Electro Department", "group": "TECHNICAL GROUP", "order": 503}, {"id": "d504", "name": "Transmission Department", "group": "TECHNICAL GROUP", "order": 504}, {"id": "d505", "name": "Core Network Department", "group": "TECHNICAL GROUP", "order": 505}, {"id": "d506", "name": "IP Department", "group": "TECHNICAL GROUP", "order": 506}, {"id": "d507", "name": "Fixed Broadband Department", "group": "TECHNICAL GROUP", "order": 507}, {"id": "d508", "name": "Radio Department", "group": "TECHNICAL GROUP", "order": 508}, {"id": "d509", "name": "Infrastructure Department", "group": "TECHNICAL GROUP", "order": 509}];
+function localDb(){
+  const KEY='kh-standalone-v1';let st;
+  try{st=JSON.parse(localStorage.getItem(KEY)||'')}catch(e){}
+  if(!st||!st.depts){st={depts:{},customers:{}};for(const d of SEED)st.depts[d.id]={name:d.name,group:d.group,order:d.order,createdAt:'2026-11-27T00:00:00Z'};}
+  const subs=new Set();
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}for(const f of [...subs])f();};
+  const rid=()=>'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  function coll(name){
+    let filt=[],ord=null;
+    const rows=()=>{let a=Object.entries(st[name]||{}).map(([id,v])=>({id,v}));
+      for(const [f,op,val] of filt)a=a.filter(x=>x.v[f]===val);
+      if(ord)a.sort((x,y)=>(Number(x.v[ord])||0)-(Number(y.v[ord])||0)||String(x.v[ord]).localeCompare(String(y.v[ord])));
+      return a.map(x=>({id:x.id,exists:true,data:()=>({...x.v})}));};
+    const q={where(f,op,v){filt.push([f,op,v]);return q},orderBy(f){ord=f;return q},limit(){return q},
+      get:async()=>({docs:rows()}),
+      onSnapshot(next){const f=()=>next({docs:rows(),metadata:{fromCache:false}});subs.add(f);setTimeout(f,0);return()=>subs.delete(f);},
+      doc(id){id=id||rid();return {id,set:async d=>{(st[name]=st[name]||{})[id]={...d};save();},
+        update:async d=>{st[name][id]={...(st[name][id]||{}),...d};save();},delete:async()=>{delete st[name][id];save();}};},
+      add:async d=>{const r=q.doc();await r.set(d);return r;}};
+    return q;}
+  return {collection:coll,doc:p=>{const [c,id]=p.split('/');return coll(c).doc(id);}};
+}
+const fileDl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);return {status:'saved'};}};
+(async()=>{
+  updateFoot();
+  const standalone=typeof claude==='undefined';
+  if(standalone){db=localDb();canAdmin=true;dl=fileDl;msg0();}
+  else db=await claude.use('db');
+  if(!db){$('depts').innerHTML='<span class="meta">Could not connect to the shared register. Please sign in to enter data.</span>';return;}
+  if(!standalone){user=await claude.use('user');
+  dl=await claude.use('downloads');if(!dl)$('csv').classList.add('hide');}
+  if(user){try{uid=await user.id();}catch(e){}try{const w=await user.can('data.write');if(w===false)canWrite=false;}catch(e){}
+    try{canAdmin=!!(await user.canEdit());}catch(e){}renderDepts();}
+  if(!canWrite)msg('You are in view-only mode. Ask the owner for Contributor access to enter data.');
+  const t=setTimeout(()=>{if(!depts.length)$('depts').innerHTML='<span class="meta">Departments could not be loaded yet — check your connection.</span>';},10000);
+  let first=true;
+  db.collection('depts').orderBy('order').onSnapshot(s=>{
+    clearTimeout(t);depts=s.docs.map(d=>({id:d.id,name:String(d.data().name||''),group:String(d.data().group||''),order:Number(d.data().order)||0}));renderDepts();
+    if(cur){const d=depts.find(x=>x.id===cur);if(d)$('dname').textContent=d.name;}
+    if(first&&!s.metadata.fromCache){first=false;let last=null;try{last=localStorage.getItem('kh-dept')}catch(e){}if(last&&depts.some(d=>d.id===last))openDept(last);}
+  },()=>{clearTimeout(t);$('depts').innerHTML='<span class="meta">Could not load departments.</span>';});
+})();
+}
+</script>
+</body>
+</html>

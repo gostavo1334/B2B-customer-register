@@ -334,7 +334,7 @@ $('submit').onclick=async()=>{
     try{
       const body={};for(const f of F){let v=r.data[f.k]??'';if(f.type==='number')v=v===''?'':Number(v);else v=String(v).trim();body[f.k]=v;}
       if(r.state==='new'){const ref=db.collection('customers').doc();const full={...body,dept:cur,createdAt:now,updatedAt:now,by:uid||'',empId:emp.id,enteredBy:emp.name};await ref.set(full);r.id=ref.id;r.state='saved';r.orig=full;}
-      else if(r.state==='dirty'){await db.doc('customers/'+r.id).update({...body,updatedAt:now,by:uid||'',editedById:emp.id,editedBy:emp.name});r.state='saved';}
+      else if(r.state==='dirty'){const upd={...body,updatedAt:now,by:uid||'',editedById:emp.id,editedBy:emp.name};await db.doc('customers/'+r.id).update(upd);r.orig={...(r.orig||{}),...upd};r.state='saved';}
       else if(r.state==='deleted'){await db.doc('customers/'+r.id).delete();rows=rows.filter(x=>x!==r);}
       ok++;
     }catch(err){fail++;if(err&&err.code==='invalid_argument'){canWrite=false;}}
@@ -353,7 +353,40 @@ $('csv').onclick=async()=>{
   try{await dl.save({filename:'B2B-leads-'+(d?d.name:'department').replace(/[^\p{L}\p{N}]+/gu,'-')+'.csv',data:csv});}catch(e){}
 };
 
-function msg0(){const b=document.createElement('div');b.className='note on';b.style.cssText='margin:0;border-radius:0;text-align:center';b.innerHTML='<b>Offline copy.</b> Data you enter is saved only in this browser on this computer. When finished, press <b>Download CSV (this dept)</b> and send the file to the coordinator.';document.body.prepend(b);}
+function sheetBanner(gsUrl,hardcoded){
+  let b=$('gsBanner');
+  if(!b){b=document.createElement('div');b.id='gsBanner';b.style.cssText='margin:0;border-radius:0;text-align:center';document.body.prepend(b);}
+  if(gsUrl){
+    b.className='note on ok';
+    b.innerHTML=`<b>Google Sheets database connected.</b> All submitted rows are saved to Google Sheets. <button class="btn" id="gsRefresh" style="min-height:30px;padding:3px 10px;margin-left:6px;font-size:13px">Refresh</button>${hardcoded?'':' <button class="btn ghost" id="gsConfig" style="min-height:30px;padding:3px 10px;font-size:13px">Change URL</button>'}`;
+    b.querySelector('#gsRefresh').onclick=()=>location.reload();
+    if(!hardcoded)b.querySelector('#gsConfig').onclick=()=>showGsPrompt(gsUrl);
+  }else{
+    b.className='note on';
+    b.innerHTML=`<b>Local browser mode.</b> Not connected to Google Sheets yet — data is saved only in this browser. <button class="btn" id="gsConfig" style="min-height:30px;padding:3px 10px;margin-left:6px;font-size:13px">Connect Google Sheet</button>`;
+    b.querySelector('#gsConfig').onclick=()=>showGsPrompt('');
+  }
+}
+function showGsPrompt(current){
+  let box=$('gsSetup');
+  if(!box){
+    box=document.createElement('div');box.id='gsSetup';
+    box.style.cssText='padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center';
+    box.innerHTML=`<input id="gsUrlIn" type="url" placeholder="Paste Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)" style="min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;width:min(540px,100%);font-size:14px"><button class="btn pri" id="gsSave" style="min-height:40px;padding:6px 14px">Save &amp; Connect</button>${current?'<button class="btn ghost" id="gsClear" style="min-height:40px;padding:6px 12px">Disconnect</button>':''}<button class="btn ghost" id="gsCancel" style="min-height:40px;padding:6px 12px">Cancel</button>`;
+    $('gsBanner').after(box);
+    box.querySelector('#gsCancel').onclick=()=>box.remove();
+    box.querySelector('#gsSave').onclick=()=>{
+      const u=box.querySelector('#gsUrlIn').value.trim();
+      if(!/^https:\/\/script\.google\.com\/.+\/exec/i.test(u)){alert('Please enter a valid Google Apps Script Web App URL ending in /exec');return;}
+      try{localStorage.setItem('kh-gs-url',u);}catch(e){}
+      location.reload();
+    };
+    const clr=box.querySelector('#gsClear');
+    if(clr)clr.onclick=()=>{try{localStorage.removeItem('kh-gs-url');}catch(e){}location.reload();};
+  }
+  box.querySelector('#gsUrlIn').value=current||'';
+  box.querySelector('#gsUrlIn').focus();
+}
 async function exportAll(copy){
   if(!db)return;deptMsg('Preparing export…',true);
   let snap;try{snap=await db.collection('customers').get();}catch(e){deptMsg('Could not read the data. Please try again.');return;}
@@ -411,11 +444,103 @@ function localDb(){
     return q;}
   return {collection:coll,doc:p=>{const [c,id]=p.split('/');return coll(c).doc(id);}};
 }
+/* ---- Google Sheets database configuration ---- */
+const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwAwTyZhldmNJYLOOB4Rm_D2DVzloJ3uYwgEhQK_BbijUzLeOAo74yJ5zi862UqAnqoQw/exec'; // Paste your Google Apps Script Web App URL here
+
+function googleSheetDb(scriptUrl){
+  const subs=new Map();
+  const rid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  async function apiGet(params){
+    const u=new URL(scriptUrl);
+    for(const [k,v] of Object.entries(params))if(v!==undefined&&v!==null&&v!=='')u.searchParams.set(k,v);
+    const res=await fetch(u.toString(),{method:'GET',redirect:'follow'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(!data.ok)throw new Error(data.error||'Google Sheets error');
+    return data;
+  }
+  async function apiPost(payload){
+    const res=await fetch(scriptUrl,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(!data.ok)throw new Error(data.error||'Google Sheets error');
+    return data;
+  }
+  function toDocs(list,ord){
+    let a=list.slice();
+    if(ord)a.sort((x,y)=>(Number(x[ord])||0)-(Number(y[ord])||0)||String(x[ord]||'').localeCompare(String(y[ord]||'')));
+    return a.map(x=>({id:String(x.id),exists:true,data:()=>({...x})}));
+  }
+  async function refreshAll(kind){
+    for(const [id,entry] of subs.entries()){
+      if(!kind||entry.name===kind)await entry.pull();
+    }
+  }
+  function coll(name){
+    let filt=[],ord=null;
+    const deptFilter=()=>((filt.find(([f])=>f==='dept')||[])[2])||'';
+    const pullOnce=async()=>{
+      if(name==='depts'){
+        const res=await apiGet({action:'depts'});
+        if(res.counts)counts={...res.counts};
+        return toDocs(res.depts||[],ord);
+      }
+      const res=await apiGet({action:'customers',dept:deptFilter()});
+      return toDocs(res.customers||[],ord);
+    };
+    const q={
+      where(f,op,v){filt.push([f,op,v]);return q;},
+      orderBy(f){ord=f;return q;},
+      limit(){return q;},
+      get:async()=>({docs:await pullOnce()}),
+      onSnapshot(next,errCb){
+        const key=Symbol();
+        const pull=async()=>{
+          try{const docs=await pullOnce();next({docs,metadata:{fromCache:false}});}
+          catch(err){if(errCb)errCb(err);}
+        };
+        const timer=setInterval(()=>{if(document.visibilityState==='visible')pull();},30000);
+        subs.set(key,{name,pull});
+        pull();
+        return()=>{clearInterval(timer);subs.delete(key);};
+      },
+      doc(id){
+        id=id||rid();
+        return{
+          id,
+          set:async d=>{await apiPost({action:'setCustomer',id,data:d});refreshAll('depts');},
+          update:async d=>{await apiPost({action:'updateCustomer',id,data:d});},
+          delete:async()=>{await apiPost({action:'deleteCustomer',id});refreshAll('depts');}
+        };
+      },
+      add:async d=>{
+        if(name==='depts'){
+          const res=await apiPost({action:'addDept',data:d});
+          await refreshAll('depts');
+          return{id:res.id};
+        }
+        const id=rid();
+        await apiPost({action:'setCustomer',id,data:d});
+        refreshAll('depts');
+        return{id};
+      }
+    };
+    return q;
+  }
+  return{collection:coll,doc:p=>{const [c,id]=p.split('/');return coll(c).doc(id);}};
+}
+
 const fileDl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);return {status:'saved'};}};
 (async()=>{
   updateFoot();
   const standalone=typeof claude==='undefined';
-  if(standalone){db=localDb();canAdmin=true;dl=fileDl;msg0();}
+  if(standalone){
+    let savedUrl='';try{savedUrl=localStorage.getItem('kh-gs-url')||'';}catch(e){}
+    const gsUrl=(GOOGLE_SHEET_URL||'').trim()||savedUrl.trim();
+    db=gsUrl?googleSheetDb(gsUrl):localDb();
+    canAdmin=true;dl=fileDl;
+    sheetBanner(gsUrl,!!(GOOGLE_SHEET_URL||'').trim());
+  }
   else db=await claude.use('db');
   if(!db){$('depts').innerHTML='<span class="meta">Could not connect to the shared register. Please sign in to enter data.</span>';return;}
   if(!standalone){user=await claude.use('user');

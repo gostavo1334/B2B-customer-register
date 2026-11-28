@@ -150,6 +150,8 @@ tr.deleted td{background:var(--del)}tr.deleted input,tr.deleted select{text-deco
           <input class="search" id="q" type="search" placeholder="Search name, phone, products…" aria-label="Search customers">
           <button class="btn" id="add1">+ Add row</button>
           <button class="btn" id="add5">+ 5 rows</button>
+          <button class="btn" id="uploadBtn">Upload file</button>
+          <input type="file" id="uploadFile" accept=".csv,.xlsx,.xls,text/csv" class="hide">
           <button class="btn ghost" id="csv">Download CSV (this dept)</button>
         </div>
       </div>
@@ -298,11 +300,125 @@ function updateFoot(){
   const parts=[n&&`${n} new`,d&&`${d} edited`,x&&`${x} deleted`].filter(Boolean);
   $('pend').innerHTML=parts.length?`Pending submit: <b>${parts.join(' · ')}</b>`:(cur?'No unsaved changes.':'No department selected.');
   $('submit').disabled=!parts.length||!canWrite;$('undo').disabled=!rows.some(r=>r.state!=='saved');
-  $('add1').disabled=$('add5').disabled=!canWrite;
+  $('add1').disabled=$('add5').disabled=$('uploadBtn').disabled=!canWrite;
 }
 function addRows(n){let first;for(let i=0;i<n;i++){const id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);rows.push({id,data:blank(),state:'new'});first=first||id;}
   $('q').value='';render();const el=$('c-'+first+'-company');if(el){el.focus();el.scrollIntoView({block:'nearest'});}}
 $('add1').onclick=()=>addRows(1);$('add5').onclick=()=>addRows(5);
+
+/* ---------- upload / import file ---------- */
+function parseCsv(text){
+  const s=String(text||'').replace(/^\uFEFF/,'');
+  const out=[];let row=[],curVal='',inQ=false;
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(inQ){
+      if(ch==='"'&&s[i+1]==='"'){curVal+='"';i++;}
+      else if(ch==='"'){inQ=false;}
+      else curVal+=ch;
+    }else{
+      if(ch==='"')inQ=true;
+      else if(ch===','){row.push(curVal);curVal='';}
+      else if(ch==='\r'||ch==='\n'){
+        if(ch==='\r'&&s[i+1]==='\n')i++;
+        row.push(curVal);out.push(row);row=[];curVal='';
+      }else curVal+=ch;
+    }
+  }
+  if(curVal!==''||row.length){row.push(curVal);out.push(row);}
+  return out;
+}
+function loadXlsx(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  return new Promise((res,rej)=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    sc.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('XLSX failed to load'));
+    sc.onerror=()=>rej(new Error('Could not load Excel parser'));
+    document.head.appendChild(sc);
+  });
+}
+function normalizeMfx(v){
+  const s=String(v??'').trim();if(!s)return '';
+  const opts=F.find(f=>f.k==='usingMfx').opts;
+  const exact=opts.find(o=>o.toLowerCase()===s.toLowerCase());
+  if(exact)return exact;
+  const l=s.toLowerCase();
+  if(l==='yes'||l==='current'||l.includes('yes'))return opts[0];
+  if(l.includes('stop')||l.includes('used before'))return opts[1];
+  if(l==='no'||l.includes('not yet'))return opts[2];
+  return s;
+}
+function importMatrix(matrix,fileName){
+  const clean=matrix.map(r=>r.map(c=>String(c??'').trim())).filter(r=>r.some(Boolean));
+  if(!clean.length){msg('The uploaded file is empty.');return;}
+  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const alias={
+    company:['company','company name','customer','customer name','customer company name'],
+    contact:['contact','contact person','contact person customer side'],
+    phone:['phone','phone number','tel','telephone','mobile','hp'],
+    products:['products','product','goods','products goods','products goods traded'],
+    usingMfx:['usingmfx','using metfone express','metfone express','mfx','using mfx'],
+    focal:['focal','focal person','focal person your dept','focal person your department','focal person dept'],
+    note:['note','notes','remark','remarks']
+  };
+  const hdr=clean[0].map(norm);
+  const colMap={};
+  hdr.forEach((h,idx)=>{
+    for(const [k,list] of Object.entries(alias)){
+      if(!(k in colMap)&&list.some(a=>h===a||h.startsWith(a+' '))){colMap[k]=idx;break;}
+    }
+  });
+  const hasHeader=Object.keys(colMap).length>=2;
+  const dataRows=hasHeader?clean.slice(1):clean;
+  if(!hasHeader){
+    const offset=(hdr[0]==='#'||hdr[0]==='no'||hdr[0]==='department'||hdr[0]==='group')?1:0;
+    F.forEach((f,i)=>{colMap[f.k]=i+offset;});
+  }
+  let added=0,first=null;
+  for(const r of dataRows){
+    const d=blank();
+    for(const f of F){
+      const idx=colMap[f.k];
+      if(idx===undefined||idx>=r.length)continue;
+      let val=r[idx];
+      if(f.k==='usingMfx')val=normalizeMfx(val);
+      if(f.k==='focal'&&!val)val=lastFocal;
+      d[f.k]=val;
+    }
+    if(isBlank(d))continue;
+    const id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+added;
+    rows.push({id,data:d,state:'new'});
+    if(!first)first=id;
+    added++;
+  }
+  if(!added){msg('No valid customer rows were found in "'+fileName+'".');return;}
+  $('q').value='';render();
+  const el=$('c-'+first+'-company');if(el)el.scrollIntoView({block:'nearest'});
+  msg(`Loaded ${added} row(s) from "${fileName}". Review them below and press Submit to save.`,true);
+}
+$('uploadBtn').onclick=()=>{if(!cur){msg('Please select a department first.');return;}$('uploadFile').click();};
+$('uploadFile').addEventListener('change',async e=>{
+  const file=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  try{
+    if(/\.csv$/i.test(file.name)||file.type==='text/csv'){
+      importMatrix(parseCsv(await file.text()),file.name);
+    }else if(/\.xlsx?$/i.test(file.name)){
+      msg('Reading Excel file…',true);
+      const XLSX=await loadXlsx();
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const matrix=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+      importMatrix(matrix,file.name);
+    }else{
+      msg('Unsupported file type. Please upload a .csv, .xlsx, or .xls file.');
+    }
+  }catch(err){
+    msg('Could not read "' + file.name + '": ' + (err&&err.message?err.message:'invalid file.'));
+  }
+});
 $('q').addEventListener('input',render);
 $('tb').addEventListener('input',e=>{
   const t=e.target;if(!t.dataset.k)return;const r=rows.find(x=>x.id===t.dataset.r);if(!r)return;

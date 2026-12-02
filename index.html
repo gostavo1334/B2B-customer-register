@@ -186,7 +186,8 @@ const F=[
  {k:'products',l:'Products / goods traded',s:'Products / goods',req:1,w:14},
  {k:'usingMfx',l:'Using Metfone Express?',s:'Using Metfone Express?',req:1,w:11,opts:['Yes – current customer','Used before, stopped','Not yet']},
  {k:'relationship',l:'Relationship with Metfone / Mối quan hệ với Metfone',s:'Relationship with Metfone / Mối quan hệ với Metfone',req:1,w:18,opts:[
-  'Metfone Partner / Supplier (can require use of Metfone Express) - Đối tác / Nhà cung cấp của Metfone (có thể yêu cầu/bắt buộc phải sử dụng Metfone Express)',
+  'Metfone Partner / Supplier (can require use of Metfone Express)',
+  'Đối tác / Nhà cung cấp của Metfone (có thể yêu cầu/bắt buộc phải sử dụng Metfone Express)',
   'Existing Metfone Customer (can be referred to expand Metfone Express use) - Khách hàng hiện hữu của Metfone (có thể giới thiệu để thâm canh Metfone Express)',
   'No existing relationship (New prospect) / Chưa có quan hệ (Khách hàng mới)'
  ]},
@@ -360,9 +361,10 @@ function normalizeRelationship(v){
   const exact=opts.find(o=>o.toLowerCase()===s.toLowerCase());
   if(exact)return exact;
   const l=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
-  if(l.includes('partner')||l.includes('supplier')||l.includes('doi tac')||l.includes('nha cung cap')||l.includes('bat buoc'))return opts[0];
-  if(l.includes('existing metfone')||l.includes('referred')||l.includes('expand')||l.includes('hien huu')||l.includes('tham canh')||l.includes('gioi thieu'))return opts[1];
-  if(l.includes('no existing')||l.includes('prospect')||l.includes('chua co')||l.includes('khach hang moi'))return opts[2];
+  if(l.includes('doi tac')||l.includes('nha cung cap')||l.includes('bat buoc'))return opts[1];
+  if(l.includes('partner')||l.includes('supplier'))return opts[0];
+  if(l.includes('existing metfone')||l.includes('referred')||l.includes('expand')||l.includes('hien huu')||l.includes('tham canh')||l.includes('gioi thieu'))return opts[2];
+  if(l.includes('no existing')||l.includes('prospect')||l.includes('chua co')||l.includes('khach hang moi'))return opts[3];
   return s;
 }
 function importMatrix(matrix,fileName){

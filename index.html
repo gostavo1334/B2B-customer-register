@@ -93,7 +93,7 @@ tr.deleted td{background:var(--del)}tr.deleted input,tr.deleted select{text-deco
  td.idx .upd{display:inline;font-weight:400;color:var(--mute);font-size:13px}
  td:last-child:not(.empty){position:absolute;top:4px;right:4px;width:auto;padding:0}
  td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);margin:4px 0 1px}
- .f-company,.f-products,.f-note,.f-usingMfx{grid-column:1/-1}
+ .f-company,.f-products,.f-note,.f-usingMfx,.f-relationship{grid-column:1/-1}
  td input,td select{border-color:var(--line);min-height:44px;font-size:16px;background:var(--bg)}
  td.empty{grid-column:1/-1}
 }
@@ -110,7 +110,7 @@ tr.deleted td{background:var(--del)}tr.deleted input,tr.deleted select{text-deco
   <div class="wrap">
     <span class="tab">Metfone Express · B2B customer leads</span>
     <h1>Potential B2B customer register</h1>
-    <p class="lede">Select your department to open the customers it has already entered. Add one row per customer: company name, their contact person, phone number, products they trade, whether they already use Metfone Express, and your department’s focal person. Enter your own employee ID and name once above the table, then press <b>Submit</b> to save.</p>
+    <p class="lede">Select your department to open the customers it has already entered. Add one row per customer: company name, their contact person, phone number, products they trade, whether they already use Metfone Express, their relationship with Metfone, and your department’s focal person. Enter your own employee ID and name once above the table, then press <b>Submit</b> to save.</p>
   </div>
 </header>
 
@@ -180,13 +180,18 @@ tr.deleted td{background:var(--del)}tr.deleted input,tr.deleted select{text-deco
 <script>
 {
 const F=[
- {k:'company',l:'Customer / company name',s:'Company name',req:1,w:18},
- {k:'contact',l:'Contact person (customer side)',s:'Contact person',w:14},
- {k:'phone',l:'Phone number',s:'Phone',req:1,w:11,type:'tel'},
- {k:'products',l:'Products / goods traded',s:'Products / goods',req:1,w:18},
- {k:'usingMfx',l:'Using Metfone Express?',s:'Using Metfone Express?',req:1,w:14,opts:['Yes – current customer','Used before, stopped','Not yet']},
- {k:'focal',l:'Focal person (your department)',s:'Focal person (your dept.)',req:1,w:13},
- {k:'note',l:'Notes',w:12}
+ {k:'company',l:'Customer / company name',s:'Company name',req:1,w:15},
+ {k:'contact',l:'Contact person (customer side)',s:'Contact person',w:11},
+ {k:'phone',l:'Phone number',s:'Phone',req:1,w:10,type:'tel'},
+ {k:'products',l:'Products / goods traded',s:'Products / goods',req:1,w:14},
+ {k:'usingMfx',l:'Using Metfone Express?',s:'Using Metfone Express?',req:1,w:11,opts:['Yes – current customer','Used before, stopped','Not yet']},
+ {k:'relationship',l:'Relationship with Metfone / Mối quan hệ với Metfone',s:'Relationship with Metfone / Mối quan hệ với Metfone',req:1,w:18,opts:[
+  'Metfone Partner / Supplier (can require use of Metfone Express) - Đối tác / Nhà cung cấp của Metfone (có thể yêu cầu/bắt buộc phải sử dụng Metfone Express)',
+  'Existing Metfone Customer (can be referred to expand Metfone Express use) - Khách hàng hiện hữu của Metfone (có thể giới thiệu để thâm canh Metfone Express)',
+  'No existing relationship (New prospect) / Chưa có quan hệ (Khách hàng mới)'
+ ]},
+ {k:'focal',l:'Focal person (your department)',s:'Focal person (your dept.)',req:1,w:11},
+ {k:'note',l:'Notes',w:10}
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -276,7 +281,7 @@ async function resolveNames(ids){
 function cellHtml(f,r,i){
   const v=esc(r.data[f.k]);const dis=(!canWrite||r.state==='deleted')?' disabled':'';
   const a=`data-r="${esc(r.id)}" data-k="${f.k}" id="c-${esc(r.id)}-${f.k}" aria-label="${esc(f.l)} row ${i+1}"${dis}`;
-  if(f.opts)return `<select ${a}><option value=""></option>${f.opts.map(o=>`<option${r.data[f.k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  if(f.opts)return `<select ${a} title="${v}"><option value=""></option>${f.opts.map(o=>`<option value="${esc(o)}"${r.data[f.k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
   return `<input ${a} value="${v}" type="${f.type||'text'}"${f.list?` list="${f.list}"`:''}${f.type==='number'?' min="0" inputmode="numeric"':''}>`;
 }
 function render(){
@@ -349,16 +354,28 @@ function normalizeMfx(v){
   if(l==='no'||l.includes('not yet'))return opts[2];
   return s;
 }
+function normalizeRelationship(v){
+  const s=String(v??'').trim();if(!s)return '';
+  const opts=F.find(f=>f.k==='relationship').opts;
+  const exact=opts.find(o=>o.toLowerCase()===s.toLowerCase());
+  if(exact)return exact;
+  const l=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
+  if(l.includes('partner')||l.includes('supplier')||l.includes('doi tac')||l.includes('nha cung cap')||l.includes('bat buoc'))return opts[0];
+  if(l.includes('existing metfone')||l.includes('referred')||l.includes('expand')||l.includes('hien huu')||l.includes('tham canh')||l.includes('gioi thieu'))return opts[1];
+  if(l.includes('no existing')||l.includes('prospect')||l.includes('chua co')||l.includes('khach hang moi'))return opts[2];
+  return s;
+}
 function importMatrix(matrix,fileName){
   const clean=matrix.map(r=>r.map(c=>String(c??'').trim())).filter(r=>r.some(Boolean));
   if(!clean.length){msg('The uploaded file is empty.');return;}
-  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const alias={
     company:['company','company name','customer','customer name','customer company name'],
     contact:['contact','contact person','contact person customer side'],
     phone:['phone','phone number','tel','telephone','mobile','hp'],
     products:['products','product','goods','products goods','products goods traded'],
     usingMfx:['usingmfx','using metfone express','metfone express','mfx','using mfx'],
+    relationship:['relationship','relationship with metfone','metfone relationship','moi quan he','moi quan he voi metfone'],
     focal:['focal','focal person','focal person your dept','focal person your department','focal person dept'],
     note:['note','notes','remark','remarks']
   };
@@ -383,6 +400,7 @@ function importMatrix(matrix,fileName){
       if(idx===undefined||idx>=r.length)continue;
       let val=r[idx];
       if(f.k==='usingMfx')val=normalizeMfx(val);
+      if(f.k==='relationship')val=normalizeRelationship(val);
       if(f.k==='focal'&&!val)val=lastFocal;
       d[f.k]=val;
     }
@@ -422,7 +440,7 @@ $('uploadFile').addEventListener('change',async e=>{
 $('q').addEventListener('input',render);
 $('tb').addEventListener('input',e=>{
   const t=e.target;if(!t.dataset.k)return;const r=rows.find(x=>x.id===t.dataset.r);if(!r)return;
-  r.data[t.dataset.k]=t.value;t.classList.remove('bad');if(t.dataset.k==='focal'){lastFocal=t.value;try{localStorage.setItem('kh-focal',t.value)}catch(e){}}
+  r.data[t.dataset.k]=t.value;if(t.tagName==='SELECT')t.title=t.value;t.classList.remove('bad');if(t.dataset.k==='focal'){lastFocal=t.value;try{localStorage.setItem('kh-focal',t.value)}catch(e){}}
   if(r.state==='saved'||r.state==='dirty'){const same=F.every(f=>String(r.data[f.k]??'')===String(r.orig[f.k]??''));r.state=same?'saved':'dirty';t.closest('tr').className=same?'':'dirty';}
   updateFoot();
 });

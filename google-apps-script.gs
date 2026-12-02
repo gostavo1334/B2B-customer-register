@@ -19,11 +19,12 @@ const DEPT_HEADERS = ['id', 'name', 'group', 'order', 'createdAt', 'by'];
 const CUSTOMER_HEADERS = [
   'id', 'dept', 'company', 'contact', 'phone', 'products',
   'usingMfx', 'focal', 'note', 'createdAt', 'updatedAt',
-  'by', 'empId', 'enteredBy', 'editedById', 'editedBy'
+  'by', 'empId', 'enteredBy', 'editedById', 'editedBy', 'relationship'
 ];
 const TABLE_HEADERS = [
   '#', 'Group', 'Department', 'Customer / Company Name', 'Contact Person',
   'Phone Number', 'Products / Goods Traded', 'Using Metfone Express?',
+  'Relationship with Metfone / Mối quan hệ với Metfone',
   'Focal Person (Dept)', 'Notes', 'Employee ID', 'Entered By',
   'Last Edited By', 'Last Updated'
 ];
@@ -204,10 +205,23 @@ function ensureSetup_() {
   if (custSheet.getLastRow() === 0) {
     custSheet.appendRow(CUSTOMER_HEADERS);
     custSheet.getRange(1, 1, 1, CUSTOMER_HEADERS.length).setFontWeight('bold');
+  } else {
+    const existingLastCol = custSheet.getLastColumn();
+    const existingHeaders = existingLastCol > 0
+      ? custSheet.getRange(1, 1, 1, existingLastCol).getValues()[0].map(String)
+      : [];
+    for (let i = 0; i < CUSTOMER_HEADERS.length; i++) {
+      if (existingHeaders.indexOf(CUSTOMER_HEADERS[i]) === -1) {
+        const colIdx = i + 1;
+        if (!custSheet.getRange(1, colIdx).getValue()) {
+          custSheet.getRange(1, colIdx).setValue(CUSTOMER_HEADERS[i]).setFontWeight('bold');
+        }
+      }
+    }
   }
 
   let tableSheet = ss.getSheetByName(TABLE_SHEET);
-  if (!tableSheet || tableSheet.getLastRow() === 0) {
+  if (!tableSheet || tableSheet.getLastRow() === 0 || tableSheet.getLastColumn() !== TABLE_HEADERS.length) {
     syncRegisterTable_();
   }
 }
@@ -263,6 +277,7 @@ function syncRegisterTable_() {
       String(c.phone || ''),
       String(c.products || ''),
       String(c.usingMfx || ''),
+      String(c.relationship || ''),
       String(c.focal || ''),
       String(c.note || ''),
       String(c.empId || ''),
@@ -273,9 +288,9 @@ function syncRegisterTable_() {
   });
 
   const dataRange = tableSheet.getRange(2, 1, rows.length, TABLE_HEADERS.length);
-  // Keep phone (col 6) and employee ID (col 11) as plain text so leading zeros are preserved
+  // Keep phone (col 6) and employee ID (col 12) as plain text so leading zeros are preserved
   tableSheet.getRange(2, 6, rows.length, 1).setNumberFormat('@');
-  tableSheet.getRange(2, 11, rows.length, 1).setNumberFormat('@');
+  tableSheet.getRange(2, 12, rows.length, 1).setNumberFormat('@');
   dataRange.setValues(rows);
 }
 

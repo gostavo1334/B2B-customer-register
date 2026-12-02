@@ -583,7 +583,7 @@ function localDb(){
   return {collection:coll,doc:p=>{const [c,id]=p.split('/');return coll(c).doc(id);}};
 }
 /* ---- Google Sheets database configuration ---- */
-const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwAwTyZhldmNJYLOOB4Rm_D2DVzloJ3uYwgEhQK_BbijUzLeOAo74yJ5zi862UqAnqoQw/exec'; // Paste your Google Apps Script Web App URL here
+const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwRsSahQyGYN2AJ0qKxxIj6MG0k99XzqwPSgWFQ996hVYwoP3wMvFG2Gdt_dC9xyaUb8g/exec'; // Paste your Google Apps Script Web App URL here
 
 function googleSheetDb(scriptUrl){
   const subs=new Map();

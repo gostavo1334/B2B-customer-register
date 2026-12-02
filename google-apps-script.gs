@@ -213,6 +213,9 @@ function ensureSetup_() {
     for (let i = 0; i < CUSTOMER_HEADERS.length; i++) {
       if (existingHeaders.indexOf(CUSTOMER_HEADERS[i]) === -1) {
         const colIdx = i + 1;
+        if (colIdx > custSheet.getMaxColumns()) {
+          custSheet.insertColumnsAfter(custSheet.getMaxColumns(), colIdx - custSheet.getMaxColumns());
+        }
         if (!custSheet.getRange(1, colIdx).getValue()) {
           custSheet.getRange(1, colIdx).setValue(CUSTOMER_HEADERS[i]).setFontWeight('bold');
         }
@@ -250,6 +253,9 @@ function syncRegisterTable_() {
   });
 
   tableSheet.clearContents();
+  if (TABLE_HEADERS.length > tableSheet.getMaxColumns()) {
+    tableSheet.insertColumnsAfter(tableSheet.getMaxColumns(), TABLE_HEADERS.length - tableSheet.getMaxColumns());
+  }
   tableSheet.getRange(1, 1, 1, TABLE_HEADERS.length).setValues([TABLE_HEADERS]);
   const headerRange = tableSheet.getRange(1, 1, 1, TABLE_HEADERS.length);
   headerRange
